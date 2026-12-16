@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#8A1538">
+<link rel="icon" href="assets/jmj_logo_gold.png">
+<title>JMJ Group Holding · Qatar National Day 2026 Camera</title>
+<meta name="description" content="Celebrate Qatar National Day 2026 with the JMJ Group Holding camera frame. أنتم ذخر الوطن · You Are the Nation’s Treasure.">
+<meta property="og:title" content="JMJ Group Holding · Qatar National Day 2026 Camera">
+<meta property="og:description" content="أنتم ذخر الوطن · You Are the Nation’s Treasure. Take a photo with our National Day frame.">
+<meta property="og:image" content="og.jpg">
+<style>
+  :root { --maroon:#8A1538; --gold:#E1B87F; --ink:#14080c; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--ink); color:#fff;
+    font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif; overflow:hidden; }
+  #stage { position:fixed; top:env(safe-area-inset-top); left:0; right:0; bottom:calc(112px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:center; }
+  /* the canvas is always 1080x2340 (9:19.5) and is scaled to fit the screen */
+  canvas { height:100%; max-width:100%; aspect-ratio:1080/2340; object-fit:contain; background:#000; }
+  .bar { position:fixed; left:0; right:0; bottom:0; padding:16px 18px calc(18px + env(safe-area-inset-bottom));
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--ink); }
+  button, label.btn { appearance:none; border:0; cursor:pointer; color:#fff; font:inherit; }
+  .round { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,.16);
+    backdrop-filter:blur(6px); display:grid; place-items:center; font-size:22px; }
+  #shutter { width:78px; height:78px; border-radius:50%; background:#fff; border:5px solid var(--gold);
+    box-shadow:0 0 0 4px rgba(255,255,255,.35); }
+  #shutter:active { transform:scale(.94); }
+  .dots { position:fixed; top:calc(14px + env(safe-area-inset-top)); left:0; right:0; display:flex; justify-content:center; gap:8px; pointer-events:none; }
+  .dots span { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.45); }
+  .dots span.on { background:var(--gold); }
+  #intro, #review { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:28px; gap:14px; background:radial-gradient(circle at 50% 30%, #a01d45, var(--maroon) 45%, #4f0a20); }
+  #intro img.logo { width:150px; filter:drop-shadow(0 4px 12px rgba(0,0,0,.35)); }
+  #intro h1 { margin:4px 0 0; font:700 34px/1.25 "Amiri", "Geeza Pro", "Noto Naskh Arabic", serif; }
+  #intro p.en { margin:0; color:var(--gold); font:italic 20px/1.3 "Playfair Display", Georgia, serif; }
+  #intro p.small { margin:6px 0 0; font-size:12px; letter-spacing:.18em; opacity:.85; text-transform:uppercase; }
+  .cta { margin-top:18px; padding:15px 34px; border-radius:40px; background:#fff; color:var(--maroon); font-weight:700; font-size:16px; }
+  .ghost { padding:12px 22px; border-radius:40px; background:transparent; border:1.5px solid rgba(255,255,255,.7) !important; font-size:14px; }
+  #review { background:rgba(10,4,6,.94); display:none; }
+  #review img { max-height:72vh; max-width:92vw; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #review .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  #msg { font-size:13px; opacity:.8; min-height:1em; }
+  .hint { position:fixed; top:calc(30px + env(safe-area-inset-top)); left:0; right:0; text-align:center; font-size:12px; opacity:.75; pointer-events:none; }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1080" height="2340" aria-label="Camera preview with National Day frame"></canvas></div>
+<div class="dots" id="dots"></div>
+<div class="hint" id="hint">Swipe or tap ‹ › to change the frame · اسحب لتغيير الإطار</div>
+<div class="bar" id="bar" hidden>
+  <label class="btn round" title="Upload a photo">🖼<input id="file" type="file" accept="image/*"></label>
+  <button class="round" id="prev" aria-label="Previous frame">‹</button>
+  <button id="shutter" aria-label="Take photo"></button>
+  <button class="round" id="next" aria-label="Next frame">›</button>
+  <button class="round" id="flip" aria-label="Switch camera">⟲</button>
+</div>
+
+<div id="intro">
+  <img class="logo" src="assets/jmj_logo_gold.png" alt="JMJ Group Holding">
+  <h1 dir="rtl">أنتم ذخر الوطن</h1>
+  <p class="en">You Are the Nation’s Treasure</p>
+  <p class="small">Qatar National Day · 18 December 2026</p>
+  <button class="cta" id="start">Open camera · افتح الكاميرا</button>
+  <label class="btn ghost">Use a photo instead · استخدم صورة<input id="file2" type="file" accept="image/*"></label>
+  <div id="msg"></div>
+</div>
+
+<div id="review">
+  <img id="shot" alt="Your photo with the National Day frame">
+  <div class="row">
+    <button class="cta" id="share">Share · شارك</button>
+    <button class="cta" id="save">Save · حفظ</button>
+  </div>
+  <button class="ghost" id="again">Take another · صورة أخرى</button>
+</div>
+
+<script>
+(() => {
+  const W = 1080, H = 2340;
+  const FRAMES = [
+    'assets/JMJ_QND2026_Filter_A_Maroon_Band.png',
+    'assets/JMJ_QND2026_Filter_B_Slim_Frame.png'
+  ];
+  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const frames = FRAMES.map(src => { const i = new Image(); i.src = src; return i; });
+  let idx = 0, facing = 'user', stream = null, still = null, lastBlob = null;
+  const video = document.createElement('video');
+  video.playsInline = true; video.muted = true; video.setAttribute('playsinline', '');
+
+  // dots
+  FRAMES.forEach(() => $('dots').appendChild(document.createElement('span')));
+  const paintDots = () => [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === idx));
+  paintDots();
+
+  function drawCover(src, sw, sh, mirror) {
+    const s = Math.max(W / sw, H / sh), dw = sw * s, dh = sh * s;
+    ctx.save();
+    if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+  function render() {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (still) drawCover(still, still.naturalWidth || still.width, still.naturalHeight || still.height, false);
+    else if (video.readyState >= 2) drawCover(video, video.videoWidth, video.videoHeight, facing === 'user');
+    const f = frames[idx];
+    if (f.complete && f.naturalWidth) ctx.drawImage(f, 0, 0, W, H);
+    requestAnimationFrame(render);
+  }
+
+  async function startCamera() {
+    $('msg').textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('msg').textContent = 'Camera not available in this browser. Use a photo instead.'; return false;
+    }
+    try {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      video.srcObject = stream; await video.play(); still = null;
+      return true;
+    } catch (e) {
+      $('msg').textContent = 'Camera permission was not given. You can still use a photo. · لم يتم السماح بالكاميرا';
+      return false;
+    }
+  }
+  function enterStudio() { $('intro').style.display = 'none'; $('bar').hidden = false; }
+
+  $('start').onclick = async () => { if (await startCamera()) enterStudio(); };
+  $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); };
+  const step = d => { $('hint').style.display='none'; idx = (idx + d + frames.length) % frames.length; paintDots(); };
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+
+  // swipe to change frame
+  let x0 = null;
+  c.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  c.addEventListener('touchend', e => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+  });
+
+  function loadFile(input) {
+    const f = input.files && input.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => { still = img; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; enterStudio(); };
+    img.src = URL.createObjectURL(f);
+  }
+  $('file').onchange = e => loadFile(e.target);
+  $('file2').onchange = e => loadFile(e.target);
+
+  $('shutter').onclick = () => {
+    c.toBlob(b => {
+      lastBlob = b;
+      $('shot').src = URL.createObjectURL(b);
+      $('review').style.display = 'flex';
+      $('share').style.display = (navigator.canShare && navigator.canShare({ files: [new File([b], 'x.jpg', { type: 'image/jpeg' })] })) ? '' : 'none';
+    }, 'image/jpeg', 0.92);
+  };
+  const fileName = () => 'JMJ-Qatar-National-Day-2026.jpg';
+  $('save').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(lastBlob); a.download = fileName(); a.click();
+  };
+  $('share').onclick = async () => {
+    try {
+      await navigator.share({ files: [new File([lastBlob], fileName(), { type: 'image/jpeg' })],
+        text: 'أنتم ذخر الوطن · You Are the Nation’s Treasure' });
+    } catch (e) { /* user cancelled */ }
+  };
+  $('again').onclick = () => { $('review').style.display = 'none'; };
+
+  render();
+})();
+</script>
+</body>
+</html>
