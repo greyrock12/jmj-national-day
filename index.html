@@ -15,12 +15,12 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--ink); color:#fff;
     font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif; overflow:hidden; }
-  #stage { position:fixed; top:env(safe-area-inset-top); left:0; right:0; bottom:calc(112px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:center; }
+  #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
   /* the canvas is always 1080x2340 (9:19.5) and is scaled to fit the screen */
-  canvas { height:100%; max-width:100%; aspect-ratio:1080/2340; object-fit:contain; background:#000; }
+  canvas { width:100vw; height:100vh; height:100dvh; display:block; background:#000; }
   .bar { position:fixed; left:0; right:0; bottom:0; padding:16px 18px calc(18px + env(safe-area-inset-bottom));
     display:flex; align-items:center; justify-content:space-between; gap:12px;
-    background:var(--ink); }
+    background:linear-gradient(transparent, rgba(0,0,0,.45)); }
   button, label.btn { appearance:none; border:0; cursor:pointer; color:#fff; font:inherit; }
   .round { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,.16);
     backdrop-filter:blur(6px); display:grid; place-items:center; font-size:22px; }
@@ -79,23 +79,38 @@
 
 <script>
 (() => {
-  const W = 1080, H = 2340;
-  const FRAMES = [
-    'assets/JMJ_QND2026_Filter_A_Maroon_Band.png',
-    'assets/JMJ_QND2026_Filter_B_Slim_Frame.png'
-  ];
+  const W = 1080; let H = 2340;
+  const load = src => { const i = new Image(); i.src = src; return i; };
+  const A = { top: load('assets/A_top.png'), bot: load('assets/A_bottom.png') };
+  const B = { top: load('assets/B_top.png'), bot: load('assets/B_bottom.png') };
+  const frames = [A, B];
+  const MAROON = '#8A1538', GOLD = 'rgba(225,184,127,.92)';
   const c = document.getElementById('c'), ctx = c.getContext('2d');
   const $ = id => document.getElementById(id);
-  const frames = FRAMES.map(src => { const i = new Image(); i.src = src; return i; });
   let idx = 0, facing = 'user', stream = null, still = null, lastBlob = null;
   const video = document.createElement('video');
   video.playsInline = true; video.muted = true; video.setAttribute('playsinline', '');
 
-  // dots
-  FRAMES.forEach(() => $('dots').appendChild(document.createElement('span')));
+  // canvas = the phone's own screen shape, 1080 px wide
+  let k = 1, safeBottom = 0, safeTop = 0;
+  function fit() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    H = Math.max(1500, Math.round(W * vh / vw));
+    if (c.height !== H) c.height = H;
+    if (c.width !== W) c.width = W;
+    k = W / vw;
+    const bar = $('bar'), bh = bar.hidden ? 130 : bar.getBoundingClientRect().height;
+    safeBottom = Math.round((bh + 8) * k);
+    safeTop = Math.max(0, Math.round(34 * k) - 110);
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 300));
+
+    for (let i = 0; i < 2; i++) $('dots').appendChild(document.createElement('span'));
   const paintDots = () => [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === idx));
   paintDots();
 
+  const ok = i => i.complete && i.naturalWidth;
   function drawCover(src, sw, sh, mirror) {
     const s = Math.max(W / sw, H / sh), dw = sw * s, dh = sh * s;
     ctx.save();
@@ -103,12 +118,37 @@
     ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
     ctx.restore();
   }
+  function drawA() {
+    if (ok(A.top)) ctx.drawImage(A.top, 0, safeTop);
+    const yb = H - safeBottom - 460;
+    if (ok(A.bot)) ctx.drawImage(A.bot, 0, yb);
+    ctx.fillStyle = MAROON; ctx.fillRect(0, yb + 458, W, H - (yb + 458));
+  }
+  function drawB() {
+    const yb = H - safeBottom - 450;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10;
+    // flag hoist: white strip + maroon serrated edge
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 62, H);
+    ctx.fillStyle = MAROON; ctx.beginPath(); ctx.moveTo(96, 0); ctx.lineTo(62, 0);
+    for (let y = 0; y < H; y += 90) { ctx.lineTo(30, y + 45); ctx.lineTo(62, y + 90); }
+    ctx.lineTo(96, H); ctx.closePath(); ctx.fill();
+    // gold hairline frame with gaps for the slogan and logo
+    const L = 146, R = 1040, T = 150 + safeTop, Bt = yb + 390, r = 40, cx = (L + R) / 2;
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + 330, T); ctx.arcTo(R, T, R, Bt, r); ctx.arcTo(R, Bt, L, Bt, r); ctx.lineTo(cx + 260, Bt);
+    ctx.moveTo(cx - 260, Bt); ctx.arcTo(L, Bt, L, T, r); ctx.arcTo(L, T, R, T, r); ctx.lineTo(cx - 330, T);
+    ctx.stroke();
+    ctx.restore();
+    if (ok(B.top)) ctx.drawImage(B.top, 0, safeTop);
+    if (ok(B.bot)) ctx.drawImage(B.bot, 0, yb);
+  }
   function render() {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     if (still) drawCover(still, still.naturalWidth || still.width, still.naturalHeight || still.height, false);
     else if (video.readyState >= 2) drawCover(video, video.videoWidth, video.videoHeight, facing === 'user');
-    const f = frames[idx];
-    if (f.complete && f.naturalWidth) ctx.drawImage(f, 0, 0, W, H);
+    (idx === 0 ? drawA : drawB)();
     requestAnimationFrame(render);
   }
 
@@ -128,11 +168,11 @@
       return false;
     }
   }
-  function enterStudio() { $('intro').style.display = 'none'; $('bar').hidden = false; }
+  function enterStudio() { $('intro').style.display = 'none'; $('bar').hidden = false; fit(); setTimeout(() => { $('hint').style.display = 'none'; }, 4000); }
 
   $('start').onclick = async () => { if (await startCamera()) enterStudio(); };
   $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); };
-  const step = d => { $('hint').style.display='none'; idx = (idx + d + frames.length) % frames.length; paintDots(); };
+  const step = d => { $('hint').style.display='none'; idx = (idx + d + 2) % 2; paintDots(); };
   $('prev').onclick = () => step(-1);
   $('next').onclick = () => step(1);
 
@@ -173,6 +213,7 @@
   };
   $('again').onclick = () => { $('review').style.display = 'none'; };
 
+  fit();
   render();
 })();
 </script>
